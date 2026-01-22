@@ -581,6 +581,11 @@
                         localStorage.setItem('copy_with_git_checkout', value);
                     });
 
+                    // Initialize auto-refresh with saved interval (watch doesn't fire on initial load)
+                    if (this.refreshInterval > 0) {
+                        this.setupAutoRefresh(this.refreshInterval);
+                    }
+
                     // Update time display every 10 seconds
                     setInterval(() => this.timeTick++, 10000);
                 },
