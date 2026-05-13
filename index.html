@@ -164,8 +164,8 @@
                         <div class="relative" x-data="{ open: false }" @click.outside="open = false">
                             <button @click="open = !open" class="flex items-center gap-1 px-3 py-2 text-sm rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-700">
                                 <span>Hide</span>
-                                <template x-if="hideApprovedToMain || hideApprovedToOther || hideDrafts">
-                                    <span class="ml-1 px-1.5 py-0.5 text-xs rounded bg-zinc-200 dark:bg-zinc-600" x-text="[hideApprovedToMain, hideApprovedToOther, hideDrafts].filter(Boolean).length"></span>
+                                <template x-if="hideApprovedToMain || hideApprovedToOther || hideDrafts || hideApprovedByMe || (!showHidden && hiddenPRs.size > 0)">
+                                    <span class="ml-1 px-1.5 py-0.5 text-xs rounded bg-zinc-200 dark:bg-zinc-600" x-text="[hideApprovedToMain, hideApprovedToOther, hideDrafts, hideApprovedByMe].filter(Boolean).length + (!showHidden && hiddenPRs.size > 0 ? hiddenPRs.size : 0)"></span>
                                 </template>
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
                             </button>
@@ -181,6 +181,18 @@
                                 <label class="flex items-center gap-2 px-3 py-2 hover:bg-zinc-50 dark:hover:bg-zinc-700 cursor-pointer">
                                     <input type="checkbox" x-model="hideDrafts" class="rounded">
                                     <span class="text-sm">Drafts</span>
+                                </label>
+                                <label class="flex items-center gap-2 px-3 py-2 hover:bg-zinc-50 dark:hover:bg-zinc-700 cursor-pointer">
+                                    <input type="checkbox" x-model="hideApprovedByMe" class="rounded">
+                                    <span class="text-sm">Approved by me</span>
+                                </label>
+                                <div class="border-t border-zinc-200 dark:border-zinc-700 my-1"></div>
+                                <label class="flex items-center gap-2 px-3 py-2 hover:bg-zinc-50 dark:hover:bg-zinc-700 cursor-pointer">
+                                    <input type="checkbox" x-model="showHidden" class="rounded">
+                                    <span class="text-sm flex items-center gap-1">
+                                        Show hidden
+                                        <span x-show="hiddenPRs.size > 0" class="px-1 py-0.5 text-xs rounded bg-zinc-200 dark:bg-zinc-600" x-text="hiddenPRs.size"></span>
+                                    </span>
                                 </label>
                             </div>
                         </div>
@@ -277,11 +289,12 @@
                                             <th class="px-4 py-3 font-medium">Reviewers</th>
                                             <th class="px-4 py-3 font-medium text-right">Created</th>
                                             <th class="px-4 py-3 font-medium text-right">Updated</th>
+                                            <th class="px-4 py-3 w-8"></th>
                                         </tr>
                                     </thead>
                                     <tbody class="divide-y divide-zinc-200 dark:divide-zinc-700">
                                         <template x-for="pr in filteredMyPrs" :key="pr.url">
-                                            <tr class="hover:bg-zinc-50 dark:hover:bg-zinc-800 transition-colors" :class="getPrRowClass(pr)">
+                                            <tr class="group hover:bg-zinc-50 dark:hover:bg-zinc-800 transition-colors" :class="[getPrRowClass(pr), hiddenPRs.has(pr.url) && showHidden ? 'opacity-40' : '']">
                                                 <td class="px-4 py-3 whitespace-nowrap" x-html="getStatusBadge(pr)"></td>
                                                 <td class="px-4 py-3 text-center" x-html="getCiStatus(pr)"></td>
                                                 <td class="px-4 py-3 text-center" x-html="getMergeStatus(pr)"></td>
@@ -322,6 +335,21 @@
                                                 <td class="px-4 py-3 text-right whitespace-nowrap" x-html="getCreatedTime(pr)"></td>
                                                 <td class="px-4 py-3 text-right whitespace-nowrap">
                                                     <span class="text-zinc-500" :title="formatDate(pr.updatedAt)" x-text="shortTime(pr.updatedAt)"></span>
+                                                </td>
+                                                <td class="px-4 py-3 text-center">
+                                                    <button
+                                                        type="button"
+                                                        @click="toggleHidePR(pr.url)"
+                                                        :title="hiddenPRs.has(pr.url) ? 'Unhide PR' : 'Hide PR'"
+                                                        :class="hiddenPRs.has(pr.url) ? 'text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200' : 'opacity-0 group-hover:opacity-100 text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 transition-opacity'"
+                                                    >
+                                                        <template x-if="!hiddenPRs.has(pr.url)">
+                                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" /></svg>
+                                                        </template>
+                                                        <template x-if="hiddenPRs.has(pr.url)">
+                                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
+                                                        </template>
+                                                    </button>
                                                 </td>
                                             </tr>
                                         </template>
@@ -411,11 +439,12 @@
                                             <th class="px-4 py-3 font-medium">Reviewers</th>
                                             <th class="px-4 py-3 font-medium text-right">Created</th>
                                             <th class="px-4 py-3 font-medium text-right">Updated</th>
+                                            <th class="px-4 py-3 w-8"></th>
                                         </tr>
                                     </thead>
                                     <tbody class="divide-y divide-zinc-200 dark:divide-zinc-700">
                                         <template x-for="pr in filteredReviewRequests" :key="pr.url">
-                                            <tr class="hover:bg-zinc-50 dark:hover:bg-zinc-800 transition-colors" :class="getPrRowClass(pr)">
+                                            <tr class="group hover:bg-zinc-50 dark:hover:bg-zinc-800 transition-colors" :class="[getPrRowClass(pr), hiddenPRs.has(pr.url) && showHidden ? 'opacity-40' : '']">
                                                 <td class="px-4 py-3 whitespace-nowrap" x-html="getStatusBadge(pr)"></td>
                                                 <td class="px-4 py-3 text-center" x-html="getCiStatus(pr)"></td>
                                                 <td class="px-4 py-3 text-center" x-html="getMergeStatus(pr)"></td>
@@ -455,6 +484,21 @@
                                                 <td class="px-4 py-3 text-right whitespace-nowrap" x-html="getCreatedTime(pr)"></td>
                                                 <td class="px-4 py-3 text-right whitespace-nowrap">
                                                     <span class="text-zinc-500" x-text="shortTime(pr.updatedAt)"></span>
+                                                </td>
+                                                <td class="px-4 py-3 text-center">
+                                                    <button
+                                                        type="button"
+                                                        @click="toggleHidePR(pr.url)"
+                                                        :title="hiddenPRs.has(pr.url) ? 'Unhide PR' : 'Hide PR'"
+                                                        :class="hiddenPRs.has(pr.url) ? 'text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200' : 'opacity-0 group-hover:opacity-100 text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 transition-opacity'"
+                                                    >
+                                                        <template x-if="!hiddenPRs.has(pr.url)">
+                                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" /></svg>
+                                                        </template>
+                                                        <template x-if="hiddenPRs.has(pr.url)">
+                                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
+                                                        </template>
+                                                    </button>
                                                 </td>
                                             </tr>
                                         </template>
@@ -534,6 +578,9 @@
                 hideApprovedToMain: false,
                 hideApprovedToOther: false,
                 hideDrafts: false,
+                hideApprovedByMe: false,
+                hiddenPRs: new Set(),
+                showHidden: false,
 
                 // UI State
                 loading: false,
@@ -553,6 +600,7 @@
 
                     // Load saved filters from localStorage
                     this.loadFilters();
+                    this.loadHiddenPRs();
 
                     // Load settings from localStorage
                     this.token = localStorage.getItem('github_token') || '';
@@ -577,6 +625,7 @@
                     this.$watch('hideApprovedToMain', () => this.saveFilters());
                     this.$watch('hideApprovedToOther', () => this.saveFilters());
                     this.$watch('hideDrafts', () => this.saveFilters());
+                    this.$watch('hideApprovedByMe', () => this.saveFilters());
                     this.$watch('copyWithGitCheckout', (value) => {
                         localStorage.setItem('copy_with_git_checkout', value);
                     });
@@ -602,6 +651,7 @@
                             this.hideApprovedToMain = filters.hideApprovedToMain || false;
                             this.hideApprovedToOther = filters.hideApprovedToOther || false;
                             this.hideDrafts = filters.hideDrafts || false;
+                            this.hideApprovedByMe = filters.hideApprovedByMe || false;
                             this.refreshInterval = filters.refreshInterval || 0;
                             // Mark that we loaded saved filters (even if arrays are empty)
                             this.filtersInitialized = true;
@@ -621,11 +671,38 @@
                             hideApprovedToMain: this.hideApprovedToMain,
                             hideApprovedToOther: this.hideApprovedToOther,
                             hideDrafts: this.hideDrafts,
+                            hideApprovedByMe: this.hideApprovedByMe,
                             refreshInterval: this.refreshInterval
                         }));
                     } catch (e) {
                         console.warn('Failed to save filters:', e);
                     }
+                },
+
+                loadHiddenPRs() {
+                    try {
+                        const saved = localStorage.getItem('github_pr_hidden');
+                        if (saved) {
+                            this.hiddenPRs = new Set(JSON.parse(saved));
+                        }
+                    } catch (e) {
+                        console.warn('Failed to load hidden PRs:', e);
+                    }
+                },
+
+                saveHiddenPRs() {
+                    try {
+                        localStorage.setItem('github_pr_hidden', JSON.stringify([...this.hiddenPRs]));
+                    } catch (e) {
+                        console.warn('Failed to save hidden PRs:', e);
+                    }
+                },
+
+                toggleHidePR(url) {
+                    const next = new Set(this.hiddenPRs);
+                    next.has(url) ? next.delete(url) : next.add(url);
+                    this.hiddenPRs = next;
+                    this.saveHiddenPRs();
                 },
 
                 loadTheme() {
@@ -1088,6 +1165,11 @@
                 },
 
                 applyCommonFilters(prs) {
+                    // Hidden PRs
+                    if (!this.showHidden) {
+                        prs = prs.filter(pr => !this.hiddenPRs.has(pr.url));
+                    }
+
                     // Repository filter
                     if (this.selectedRepositories.length > 0) {
                         prs = prs.filter(pr => this.selectedRepositories.includes(pr.repository.nameWithOwner));
@@ -1104,6 +1186,11 @@
                     // Hide drafts
                     if (this.hideDrafts) {
                         prs = prs.filter(pr => !pr.isDraft);
+                    }
+
+                    // Hide approved by me
+                    if (this.hideApprovedByMe && this.user) {
+                        prs = prs.filter(pr => !pr.reviews.some(r => r.author?.login === this.user && r.state === 'APPROVED'));
                     }
 
                     // Search
