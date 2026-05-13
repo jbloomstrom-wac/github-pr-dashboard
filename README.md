@@ -8,7 +8,9 @@ A lightweight, static HTML dashboard for managing your GitHub pull requests. No 
 - Filter by repositories, authors, and reviewers
 - See approval status, CI/CD status, and merge conflict indicators
 - Track unresolved comments per PR
-- Hide approved PRs and drafts
+- Hide approved PRs (to main or other branches), drafts, and PRs you've already approved
+- Hide individual PRs with a per-row toggle; reveal them via "Show hidden" (renders dimmed)
+- Hidden PR state persists across reloads
 - Configurable auto-refresh (1, 3, 5, or 10 minutes)
 - Support for multiple GitHub organizations
 - Dark mode support
